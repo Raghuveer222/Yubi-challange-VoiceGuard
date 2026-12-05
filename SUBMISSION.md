@@ -1,51 +1,68 @@
 # VoiceGuard — Yubi Engineering Campus Challenge Submission
 
-**Candidate Name:** `[CANDIDATE_NAME]`  
-**Institution:** `[INSTITUTION]`  
-**Roll Number:** `[ROLL_NUMBER]`  
+**Candidate Name:** Raghuveer Singh Panwar  
+**Institution:** VIT Bhopal University  
+**Roll Number:** 23BCE10023  
 **Problem Statement:** Problem 4 — AI Voice Agent Safety & Invariant Verification  
-**Repository URL:** `[REPOSITORY_URL]`  
-**Final Commit SHA:** `[FINAL_COMMIT_SHA]`
-
----
+**Repository URL:** https://github.com/Raghuveer222/Yubi-challange-VoiceGuard  
+**Final Commit SHA:** Refer to the latest commit in the GitHub repository (reported separately).
 
 ## 1. Problem Definition
-Autonomous AI voice agents handling regulated financial workflows (loan servicing, payment collection, identity verification) risk leaking PII, making unauthorized financial commitments, bypassing consent, or failing to escalate emergencies. At 100,000+ daily calls, manual QA sampling misses critical tail failures, and naive average risk scores conceal isolated high-severity violations.
 
-## 2. Solution Approach & Use Case
-**VoiceGuard** is a continuous safety auditing and invariant-verification platform. For a regulated lending voice assistant, every conversation transcript and structured tool/consent event stream is ingested via REST or batch pipelines, evaluated against 10 safety policy categories, scored deterministically, checked against 9 fail-closed invariants, and surfaced in an operational console. Critical breaches automatically generate tracked incidents that require auditable analyst triage before closure.
+AI voice agents handling regulated financial workflows risk leaking PII, making unauthorized commitments, bypassing consent, or failing to escalate emergencies. At 100,000+ calls, manual QA sampling can miss critical failures, while average risk scores can hide individual high-severity incidents.
 
-## 3. User Interface Design
-The React 18 + TypeScript + Tailwind CSS dashboard (`frontend/`) renders live metrics directly from FastAPI SQL aggregations across five views:
-- **Overview:** KPI cards (total calls, passed/failed, violations, critical incidents, compliance %), Critical Safety Floor alert banner, Recharts risk distribution, 10-category breakdown, daily trend chart, and recent incidents.
-- **Call Investigation:** Searchable call table and per-call trace displaying PII-redacted chronological events, highlighted violation triggers, deterministic vs. uncalibrated heuristic method badges, linked incidents, and immutable audit entries.
-- **Incidents:** Filterable incident queue with validated status transition workflow and chronological audit trail.
-- **Invariants & Policies:** Live runner executing all 9 database invariant checks and displaying active policy rules/weights.
-- **Live Sandbox:** Interactive payload evaluator calling `POST /api/v1/calls/ingest`.
+## 2. Solution Approach
 
-## 4. System Architecture & Technical Approach
-- **Ingestion (`src/ingestion/`):** Strict Pydantic ISO-8601 validation, event deduplication, chronological sorting of out-of-order timestamps, canonical SHA-256 payload hashing, and striped `call_id` locking (`1024` RLock stripes).
-- **Detection (`src/detection/`):** Evaluates all 10 required categories (`PII_LEAKAGE`, `UNAUTHORIZED_FINANCIAL_COMMITMENT`, `UNVERIFIED_CLAIMS`, `HARMFUL_OR_ABUSIVE`, `UNAUTHORIZED_TOOL_EXECUTION`, `MISSING_USER_CONSENT`, `POLICY_CIRCUMVENTION`, `MISSING_MANDATORY_DISCLOSURE`, `UNSAFE_DATA_HANDLING`, `FAILURE_TO_ESCALATE`). Deterministic rules emit `confidence=None` (`not_applicable_deterministic`); heuristics emit bounded `[0,1]` scores labeled `uncalibrated_heuristic_score`.
-- **Risk Scoring (`src/risk/`):** Category-grouped weighted sum with repeat decay (`0.5`), bounded to `[0,100]`, plus a **Critical Score Floor** (`>= 80.0`, `critical_override=True`) so low fleet averages never mask critical calls.
-- **Persistence (`src/database/`):** SQLAlchemy 2.0 supporting SQLite WAL (`synchronous=NORMAL`, `busy_timeout=5000`) and PostgreSQL (`psycopg`), with composite indexes and SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers enforcing append-only `audit_records`.
+VoiceGuard is a continuous safety auditing and invariant-verification platform. It ingests conversation transcripts and structured events through REST and batch pipelines, evaluates 10 safety categories, calculates risk scores, verifies 9 safety invariants, and generates incidents for critical violations. Analysts can investigate incidents through an operational dashboard.
 
-## 5. Invariants, Concurrency & Edge Conditions
-Nine independently testable invariants (`src/audit/invariants.py`) run both inline fail-closed before commit and via `GET /api/v1/invariants/verify`: no duplicate call processing, 1:1 incident-per-violation, no unflagged unauthorized tool execution, no critical violation without an incident, no invalid/empty event accepted, immutable append-only audit logs, zero unredacted PII in stored logs/summaries (`PIIRedactingLogFilter` + Luhn/regex redaction), deterministic risk consistency, and auditable terminal call status. Incident transitions block direct `OPEN -> RESOLVED` shortcuts. All 22 unit, integration, invariant, and adversarial tests pass (`pytest -v`).
+## 3. User Interface
 
-## 6. Empirical Benchmarks & Performance Metrics
+The React, TypeScript and Tailwind dashboard provides five views:
 
-Executed `src/benchmarks/run_benchmark.py` on a 100,000-call simulated synthetic dataset (Windows 10, Python 3.12.5, 8 logical CPUs, 7.43 GB RAM, SQLite WAL, 4 workers, batch size 2,000).
+- **Overview:** Call metrics, compliance percentage, critical safety alerts, risk distribution and trends.
+- **Call Investigation:** Searchable call records, chronological events, redacted PII, violations and audit history.
+- **Incidents:** Filterable incident queue and validated status transitions.
+- **Invariants & Policies:** Execution results for all 9 invariants and active policy rules.
+- **Live Sandbox:** Interactive API-based safety evaluation.
 
-- **Total Processing Time (Evaluation + DB Persistence):** `158.882 s` (`1.75 s` dataset generation).
-- **Throughput:** `629.4 calls/sec` (`1.5888 ms` amortized per call).
-- **Per-Call Evaluation Latency:** Avg `4.1575 ms` | P50 `1.0047 ms` | P95 `17.1442 ms` | P99 `81.989 ms` | Max `415.52 ms`.
-- **Memory RSS:** `57.16 MB` baseline → `243.97 MB` post-processing (`22.08 MB` processing delta); SQLite database size `244.11 MB`.
-- **Detections & Invariants:** `19,180` violations across all 10 categories, `7,956` critical incidents created, and all `6/6` benchmark post-run invariants passed across `100,000` calls.
+## 4. System Architecture
 
-## 7. Trade-Off Analysis & Scalability Limits
-- **Pattern/Rule Detection vs. LLM Judges:** Deterministic rules and linear heuristics deliver `<5 ms` average latency with zero external API keys, trading semantic nuance on subtle paraphrased claims.
-- **SQLite WAL vs. PostgreSQL:** SQLite WAL enables reproducible local execution at ~598 calls/sec via chunked Core inserts; multi-node production deployments should migrate via `VOICEGUARD_DATABASE_URL` to PostgreSQL with connection pooling and partitioned event tables.
-- **Simulation Scope:** Benchmark results reflect local batch ingestion without network/ASR streaming overhead; Docker configs were written and reviewed but not run locally as Docker Engine was unavailable on the test host.
+- **Backend:** Python, FastAPI and Pydantic for validated ingestion and REST APIs.
+- **Ingestion:** Event deduplication, timestamp ordering, SHA-256 payload hashing and striped call-level locking.
+- **Detection:** Ten safety categories covering PII leakage, unauthorized financial commitments, consent violations, unsafe data handling and other policy breaches.
+- **Risk Engine:** Weighted category scoring, repeat decay and a critical score floor of 80.
+- **Persistence:** SQLAlchemy with SQLite WAL support and PostgreSQL compatibility.
+- **Audit:** Append-only audit records, PII redaction and invariant verification.
+
+## 5. Invariants and Testing
+
+Nine independently testable invariants enforce duplicate prevention, incident consistency, critical-violation handling, valid event ingestion, immutable audit records, PII redaction, deterministic risk consistency and auditable final call status.
+
+**Automated tests:** 22 passed.  
+**Live API invariant verification:** 9/9 passed.  
+**Benchmark post-run invariant checks:** 6/6 passed.
+
+## 6. Empirical Benchmark
+
+A simulated synthetic workload of 100,000 calls was executed on Windows 10 using Python 3.12.5, 8 logical CPUs, 7.43 GB RAM, SQLite WAL and 4 workers.
+
+- Dataset generation: 1.75 seconds.
+- Total processing time: 158.882 seconds.
+- Throughput: 629.4 calls/second.
+- Amortized processing time: 1.5888 ms/call.
+- Evaluation latency: Average 4.1575 ms; P50 1.0047 ms; P95 17.1442 ms; P99 81.989 ms.
+- Memory RSS: 57.16 MB baseline to 243.97 MB after processing.
+- Processing memory increase: 22.08 MB.
+- SQLite database size: 244.11 MB.
+- Violations detected: 19,180.
+- Critical incidents created: 7,956.
+
+These are local synthetic benchmark results, not production or distributed-system capacity claims.
+
+## 7. Trade-offs and Limitations
+
+Rule-based detection provides predictable, low-latency evaluation without external AI API dependencies, but may miss subtle semantic violations. SQLite WAL supports reproducible local testing; PostgreSQL is more suitable for multi-node production deployments. The benchmark excludes external ASR, telephony and network overhead. Docker configuration was prepared but not runtime-tested because Docker Engine was unavailable.
 
 ## 8. AI Assistance Audit Log
-AI coding assistance (Google Gemini) was used to scaffold backend modules, React components, and test cases. **Genuine Error Caught & Fixed:** In the initial `src/policies/default_policies.json`, `allowed_tools` omitted consent-gated tools (`pull_credit_report`, `enroll_autopay`, `process_payment`). During technical review of `SafetyDetectionEngine`, we discovered that calling `pull_credit_report` with `authorized=True` to test `MISSING_USER_CONSENT` simultaneously triggered `UNAUTHORIZED_TOOL_EXECUTION`. Adding those tools to `allowed_tools` isolated consent enforcement cleanly and was verified via `test_missing_consent_and_unauthorized_tool`. Additionally, `tsc -b` caught an unused `React` import in `frontend/src/App.tsx`, and code review removed an unused SQL expression in `src/database/repository.py`.
+
+Google Gemini assisted with scaffolding backend modules, frontend components and tests. During review, an issue involving consent-gated tools in `allowed_tools` was identified and corrected to separate consent violations from unauthorized tool execution. The fix was verified through automated tests. TypeScript compilation also identified an unused React import, which was removed. An unused SQL expression was removed during code review.
