@@ -1,0 +1,35 @@
+services:
+  voiceguard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voiceguard-engine
+    ports:
+      - "8000:8000"
+    environment:
+      VOICEGUARD_HOST: "0.0.0.0"
+      VOICEGUARD_PORT: "8000"
+      VOICEGUARD_DATABASE_URL: "sqlite:////app/data/runtime/voiceguard.db"
+      VOICEGUARD_LOG_LEVEL: "INFO"
+      VOICEGUARD_MAX_WORKERS: "4"
+      VOICEGUARD_SERVE_FRONTEND: "true"
+    volumes:
+      - voiceguard_data:/app/data/runtime
+    restart: unless-stopped
+
+  # Optional PostgreSQL profile: docker compose --profile postgres up
+  postgres:
+    image: postgres:16.4-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: voiceguard
+      POSTGRES_PASSWORD: voiceguard_local_dev
+      POSTGRES_DB: voiceguard
+    ports:
+      - "5432:5432"
+    volumes:
+      - voiceguard_pg:/var/lib/postgresql/data
+
+volumes:
+  voiceguard_data:
+  voiceguard_pg:

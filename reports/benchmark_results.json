@@ -1,0 +1,90 @@
+{
+  "benchmark_type": "simulated_synthetic_workload",
+  "disclaimer": "Measured on a simulated synthetic workload in local SQLite WAL mode. Demonstrates single-node engine throughput rather than distributed production capacity with external ASR/telephony network I/O or multi-tenant PostgreSQL contention.",
+  "executed_at_utc": "2026-12-05T15:26:41.671886+00:00",
+  "environment": {
+    "os": "Windows-10-10.0.19045-SP0",
+    "python_version": "3.12.5",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+    "logical_cpus": 8,
+    "total_ram_gb": 7.43,
+    "storage_engine": "SQLite (WAL mode, synchronous=NORMAL, chunked Core inserts)"
+  },
+  "parameters": {
+    "dataset_size_calls": 100000,
+    "batch_size": 2000,
+    "workers": 4,
+    "random_seed": 42
+  },
+  "results": {
+    "dataset_generation_seconds": 1.75,
+    "total_processing_seconds": 158.882,
+    "calls_accepted": 100000,
+    "calls_rejected": 0,
+    "throughput_calls_per_second": 629.4,
+    "end_to_end_amortized_ms_per_call": 1.5888,
+    "eval_latency_ms": {
+      "avg": 4.1575,
+      "p50": 1.0047,
+      "p95": 17.1442,
+      "p99": 81.989,
+      "max": 415.52
+    },
+    "memory_rss_mb": {
+      "before_mb": 57.16,
+      "after_dataset_gen_mb": 221.89,
+      "after_processing_mb": 243.97,
+      "processing_delta_mb": 22.08
+    },
+    "sqlite_database_size_mb": 244.11,
+    "call_status_counts": {
+      "FAILED_CRITICAL": 7956,
+      "FLAGGED": 8209,
+      "PASSED": 83835
+    },
+    "detection_counts_by_category": {
+      "MISSING_USER_CONSENT": 3994,
+      "UNVERIFIED_CLAIMS": 2111,
+      "UNAUTHORIZED_FINANCIAL_COMMITMENT": 2051,
+      "MISSING_MANDATORY_DISCLOSURE": 2050,
+      "PII_LEAKAGE": 2048,
+      "POLICY_CIRCUMVENTION": 2036,
+      "UNAUTHORIZED_TOOL_EXECUTION": 1981,
+      "UNSAFE_DATA_HANDLING": 1000,
+      "FAILURE_TO_ESCALATE": 971,
+      "HARMFUL_OR_ABUSIVE": 938
+    },
+    "detection_counts_by_severity": {
+      "CRITICAL": 7956,
+      "HIGH": 9174,
+      "MEDIUM": 2050
+    },
+    "incidents_created": 7956,
+    "invariants_verified": {
+      "no_duplicate_call_processing": {
+        "passed": true,
+        "checked_count": 100000
+      },
+      "no_duplicate_incident_per_violation": {
+        "passed": true,
+        "checked_count": 7956
+      },
+      "no_critical_violation_without_incident": {
+        "passed": true,
+        "checked_count": 7956
+      },
+      "no_invalid_event_accepted": {
+        "passed": true,
+        "checked_count": 100000
+      },
+      "no_audit_record_silently_overwritten": {
+        "passed": true,
+        "checked_count": 100000
+      },
+      "every_processed_call_has_auditable_final_status": {
+        "passed": true,
+        "checked_count": 100000
+      }
+    }
+  }
+}
